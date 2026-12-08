@@ -998,6 +998,7 @@
         <button id="exportJsonBtn" type="button" class="btn">
           Export JSON
         </button>
+        <button id="exportCsvBtn" type="button" class="btn">Export CSV</button>
         <button id="importJsonBtn" type="button" class="btn">
           Import JSON
         </button>
@@ -2417,7 +2418,54 @@
         URL.revokeObjectURL(url);
         showToast("Exported JSON backup");
       });
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  const activeState = getActiveState();
+  const expenses = Array.isArray(activeState.expenses) ? activeState.expenses : [];
+  const payouts = Array.isArray(activeState.payouts) ? activeState.payouts : [];
 
+  const rows = [
+    ["Type", "Date / Note", "Description / Source", "Category / Crew", "Account", "Amount (KRW)"]
+  ];
+
+  expenses.forEach((exp) => {
+    rows.push([
+      "Expense",
+      exp.note || exp.date || "",
+      exp.description || "",
+      exp.category || "",
+      exp.account || "Unassigned",
+      -(Math.abs(Number(exp.amount) || 0))
+    ]);
+  });
+
+  payouts.forEach((pay) => {
+    rows.push([
+      "Payout",
+      pay.jobSite || pay.note || "",
+      pay.source || "",
+      pay.assignee || "",
+      pay.account || "",
+      Math.abs(Number(pay.amount) || 0)
+    ]);
+  });
+
+  const csvContent = rows
+    .map((row) =>
+      row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+    )
+    .join("\n");
+
+  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `crewflow-ledger-december${isDemoMode ? "-sample" : ""}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast("Exported CSV");
+});
       const importFileInput = document.getElementById("importFileInput");
       document.getElementById("importJsonBtn").addEventListener("click", () => {
         importFileInput.value = "";

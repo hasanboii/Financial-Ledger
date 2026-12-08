@@ -2418,33 +2418,45 @@
         URL.revokeObjectURL(url);
         showToast("Exported JSON backup");
       });
-document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        document.getElementById("exportCsvBtn").addEventListener("click", () => {
   const activeState = getActiveState();
   const expenses = Array.isArray(activeState.expenses) ? activeState.expenses : [];
-  const payouts = Array.isArray(activeState.payouts) ? activeState.payouts : [];
+  const payouts = Array.isArray(activeState.incomes)
+    ? activeState.incomes
+    : Array.isArray(activeState.payouts)
+    ? activeState.payouts
+    : Array.isArray(activeState.inflows)
+    ? activeState.inflows
+    : [];
+
+  const catMap = new Map(
+    (Array.isArray(activeState.categories) ? activeState.categories : []).map((c) => [c.id, c.name])
+  );
 
   const rows = [
     ["Type", "Date / Note", "Description / Source", "Category / Crew", "Account", "Amount (KRW)"]
   ];
 
   expenses.forEach((exp) => {
+    if (!exp) return;
     rows.push([
       "Expense",
       exp.note || exp.date || "",
       exp.description || "",
-      exp.category || "",
-      exp.account || "Unassigned",
+      catMap.get(exp.categoryId) || exp.category || "",
+      getAccountDisplayName(activeState, exp.account),
       -(Math.abs(Number(exp.amount) || 0))
     ]);
   });
 
   payouts.forEach((pay) => {
+    if (!pay) return;
     rows.push([
       "Payout",
-      pay.jobSite || pay.note || "",
-      pay.source || "",
-      pay.assignee || "",
-      pay.account || "",
+      pay.site || pay.note || pay.date || pay.jobSite || "",
+      pay.source || pay.description || "",
+      pay.worker || pay.category || pay.assignee || pay.crew || "",
+      getAccountDisplayName(activeState, pay.account),
       Math.abs(Number(pay.amount) || 0)
     ]);
   });
